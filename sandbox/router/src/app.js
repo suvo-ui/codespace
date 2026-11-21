@@ -21,6 +21,7 @@ app.get("/api/status/readyz", (req, res) => {
 });
 
 const proxies = {};
+const agentproxies = {};
 
 function getProxies(sandboxId) {
   if (!proxies[sandboxId]) {
@@ -34,13 +35,28 @@ function getProxies(sandboxId) {
   return proxies[sandboxId];
 }
 
+function getAgentProxy(sandboxId) {
+  if (!agentproxies[sandboxId]) {
+    agentproxies[sandboxId] = createProxyMiddleware({
+      target: `http://sandbox-service-${sandboxId}:3000`,
+      ws: true,
+      changeOrigin: true,
+    });
+  }
+
+  return agentproxies[sandboxId];
+}
+
 // Dynamic sandbox proxy
 app.use((req, res, next) => {
   const host = req.headers.host;
 
   const sandboxId = host.split(".")[0];
 
-  return getProxies(sandboxId)(req, res, next);
+  if (host.split(".")[1] === "preview")
+    return getProxies(sandboxId)(req, res, next);
+  if (host.split(".")[1] === "agent")
+    return getAgentProxy(sandboxId)(req, res, next);
 });
 
 export default app;

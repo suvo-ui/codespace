@@ -1,5 +1,7 @@
+
 apiVersion: networking.k8s.io/v1
 kind: Ingress
+
 metadata:
   name: codespace-ingress
   annotations:
@@ -11,46 +13,57 @@ metadata:
 
     # Time in seconds to establish a connection to the pod
     nginx.ingress.kubernetes.io/proxy-connect-timeout: "6000"
+
+    nginx.ingress.kubernetes.io/affinity: "cookie"
+    nginx.ingress.kubernetes.io/session-cookie-name: "route"
+
   labels:
     app.kubernetes.io/name: codespace-ingress
+
 spec:
   ingressClassName: nginx
+
   rules:
+    # Sandbox API
     - http:
         paths:
-          - pathType: Prefix
-            path: "/api/sandbox"
+          - path: /api/sandbox
+            pathType: Prefix
             backend:
               service:
                 name: sandbox-service
                 port:
                   number: 80
+
+    # AI API
     - http:
         paths:
-          - pathType: Prefix
-            path: "/api/ai"
+          - path: /api/ai
+            pathType: Prefix
             backend:
               service:
                 name: ai-service
                 port:
                   number: 80
 
+    # Sandbox preview
     - host: "*.preview.localhost"
       http:
         paths:
-          - pathType: Prefix
-            path: "/"
+          - path: /
+            pathType: Prefix
             backend:
               service:
                 name: router-service
                 port:
                   number: 80
 
+    # Sandbox agent
     - host: "*.agent.localhost"
       http:
         paths:
-          - pathType: Prefix
-            path: "/"
+          - path: /
+            pathType: Prefix
             backend:
               service:
                 name: router-service

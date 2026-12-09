@@ -33,9 +33,17 @@ agentRouter.post("/invoke", async (req, res) => {
       res.write(`data:${chunk}\n\n`);
     }
 
-    res.json({ response });
+    res.end();
   } catch (error) {
-    console.log("Error invoking the agent");
+    console.error("Error invoking the agent:", error.message);
+
+    if (res.headersSent) {
+      if (!res.writableEnded) {
+        res.write('event: error\ndata:' + JSON.stringify({ message: error.message }) + '\n\n');
+        res.end();
+      }
+      return;
+    }
 
     res.status(500).json({ message: error.message });
   }

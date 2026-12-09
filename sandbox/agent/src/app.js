@@ -32,15 +32,19 @@ app.get("/", (req, res) => {
 
 const shell = os.platform() === "win32" ? "powershell.exe" : "bash";
 
+let startupTerminalOutput = "";
+let firstTerminalConnection = true;
+
 const ptyProcess = pty.spawn(shell, [], {
   name: "xterm-color",
   cols: 80,
   rows: 30,
   cwd: "/workspace",
-  env: process.env,
+  env: { ...process.env, PS1: '\\w $ ' },
 });
 
 ptyProcess.onData((data) => {
+  if (firstTerminalConnection) startupTerminalOutput += data;
   io.emit("terminal-output", data);
 });
 
@@ -51,8 +55,21 @@ ptyProcess.onExit(({ exitCode, signal }) => {
 io.on("connection", (socket) => {
   console.log("Client connected: " + socket.id);
 
+  if (firstTerminalConnection) {
+    firstTerminalConnection = false;
+    if (startupTerminalOutput) socket.emit("terminal-output", startupTerminalOutput);
+    startupTerminalOutput = "";
+  }
+
   socket.on("terminal-input", (data) => {
     ptyProcess.write(data);
+  });
+  socket.on("terminal-resize", (dimensions) => {
+    const cols = Number(dimensions?.cols);
+    const rows = Number(dimensions?.rows);
+    if (!Number.isInteger(cols) || !Number.isInteger(rows)) return;
+    if (cols < 20 || cols > 500 || rows < 5 || rows > 200) return;
+    ptyProcess.resize(cols, rows);
   });
 
   socket.on("disconnect", (reason) => {

@@ -22,35 +22,39 @@ app.get("/api/status/readyz", (req, res) => {
 });
 
 // Cache proxy instances for each sandbox
-const proxies = {};
-const agentproxies = {};
+const proxies = new Map();
+const agentproxies = new Map();
 
 // Preview proxy
 function getProxies(sandboxId) {
-  if (!proxies[sandboxId]) {
-    proxies[sandboxId] = createProxyMiddleware({
+  if (!proxies.has(sandboxId)) {
+    const proxy = createProxyMiddleware({
       target: `http://sandbox-service-${sandboxId}`,
-      ws: true,
+      ws: false,
       changeOrigin: true,
       logLevel: "debug",
     });
+
+    proxies.set(sandboxId, proxy);
   }
 
-  return proxies[sandboxId];
+  return proxies.get(sandboxId);
 }
 
 // Agent proxy
 function getAgentProxy(sandboxId) {
-  if (!agentproxies[sandboxId]) {
-    agentproxies[sandboxId] = createProxyMiddleware({
+  if (!agentproxies.has(sandboxId)) {
+    const proxy = createProxyMiddleware({
       target: `http://sandbox-service-${sandboxId}:3000`,
-      ws: true,
+      ws: false,
       changeOrigin: true,
       logLevel: "debug",
     });
+
+    agentproxies.set(sandboxId, proxy);
   }
 
-  return agentproxies[sandboxId];
+  return agentproxies.get(sandboxId);
 }
 
 // Extract and validate sandbox hostname
@@ -101,7 +105,7 @@ app.use((req, res, next) => {
 // Create HTTP server
 const server = http.createServer(app);
 
-// Dynamic WebSocket proxy
+// Single dynamic WebSocket upgrade dispatcher
 server.on("upgrade", (req, socket, head) => {
   const sandboxInfo = getSandboxInfo(req.headers.host);
 
@@ -123,7 +127,7 @@ server.on("upgrade", (req, socket, head) => {
   const proxy =
     type === "agent" ? getAgentProxy(sandboxId) : getProxies(sandboxId);
 
-  // Forward WebSocket upgrade using the configured proxy instance
+  // Only the selected proxy handles this WebSocket upgrade
   proxy.upgrade(req, socket, head);
 });
 

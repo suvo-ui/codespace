@@ -4,7 +4,8 @@ metadata:
   name: sandbox-service
 spec:
   selector:
-    app:  sandbox
+    app: sandbox
+    codespace.io/component: sandbox-manager
   type:  ClusterIP
   ports:
   - name:  main-sandbox-port

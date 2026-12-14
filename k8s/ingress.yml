@@ -1,4 +1,3 @@
-
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 
@@ -43,6 +42,17 @@ spec:
             backend:
               service:
                 name: ai-service
+                port:
+                  number: 80
+
+    # Auth API
+    - http:
+        paths:
+          - path: /api/auth
+            pathType: Prefix
+            backend:
+              service:
+                name: auth-service
                 port:
                   number: 80
 

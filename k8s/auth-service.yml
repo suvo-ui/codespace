@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: auth-service
+  labels:
+    app: auth
+spec:
+  type: ClusterIP
+  selector:
+    name: auth-container
+  ports:
+    - name: auth-http
+      port: 80
+      targetPort: 3000
+      protocol: TCP

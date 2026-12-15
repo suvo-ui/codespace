@@ -16,19 +16,19 @@ export async function createPod(sandboxId) {
           emptyDir: {},
         },
       ],
-      initContainers:[
+      initContainers: [
         {
-          name: 'init-container',
-          image:'template',
-          imagePullPolicy:'IfNotPresent',
-          command:['sh','-c','cp -r /workspace/. /seed/'],
-          volumeMounts:[
+          name: "init-container",
+          image: "template",
+          imagePullPolicy: "IfNotPresent",
+          command: ["sh", "-c", "cp -r /workspace/. /seed/"],
+          volumeMounts: [
             {
-              name:'workspace-volume',
-              mountPath:'/seed'
-            }
-          ]
-        }
+              name: "workspace-volume",
+              mountPath: "/seed",
+            },
+          ],
+        },
       ],
       containers: [
         {
@@ -73,6 +73,15 @@ export async function createPod(sandboxId) {
   const response = await k8sCoreV1Api.createNamespacedPod({
     namespace: "default",
     body: podManifest,
+  });
+
+  return response;
+}
+
+export async function deletePod(sandboxId) {
+  const response = await k8sCoreV1Api.deleteNamespacedPod({
+    name: `sandbox-pod-${sandboxId}`,
+    namespace: "default",
   });
 
   return response;

@@ -2,6 +2,7 @@ import express from "express";
 import { createProxyMiddleware } from "http-proxy-middleware";
 import morgan from "morgan";
 import http from "http";
+import { refreshTTL } from "./config/redis.js";
 
 const app = express();
 
@@ -87,8 +88,10 @@ function getSandboxInfo(host) {
 }
 
 // Dynamic sandbox HTTP proxy
-app.use((req, res, next) => {
+app.use(async (req, res, next) => {
   const sandboxInfo = getSandboxInfo(req.headers.host);
+
+  await refreshTTL(sandboxInfo?.sandboxId); // Refresh TTL for the sandbox in Redis
 
   if (!sandboxInfo) {
     return next();

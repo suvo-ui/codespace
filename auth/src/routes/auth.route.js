@@ -2,6 +2,7 @@ import { Router } from "express";
 import passport from "passport";
 import User from "../models/user.model.js";
 import jwt from "jsonwebtoken";
+import { sendAuthNotification } from "../config/mq.js";
 
 const router = Router();
 
@@ -23,6 +24,13 @@ router.get(
       const avatar = photos[0].value;
 
       let user = await User.findOne({ googleId: id });
+
+      await sendAuthNotification({
+        userId: user._id,
+        action: "user_login",
+        timestamp: new Date().toISOString(),
+        email: email,
+      });
 
       if (!user) {
         user = await User.create({
